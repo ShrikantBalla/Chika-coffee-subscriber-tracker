@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chika Reserve — Subscriber Log</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --espresso:#1C1512;
+    --espresso-2:#2A2019;
+    --espresso-3:#352822;
+    --line:#4A3B33;
+    --cream:#F1E7D8;
+    --parchment-dim:#B8A48F;
+    --amber:#CE9552;
+    --amber-dim:#8A6A3F;
+    --moss:#8A9A66;
+    --moss-dim:#41481F;
+    --rust:#C46B4C;
+    --rust-dim:#4A2A20;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--espresso);
+    color:var(--cream);
+    font-family:'IBM Plex Sans',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:28px 20px 80px;}
+
+  /* header */
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px;border-bottom:1px solid var(--line);padding-bottom:18px;}
+  .brand-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin:0 0 4px;}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:30px;margin:0;letter-spacing:-.01em;}
+  .sub{color:var(--parchment-dim);font-size:13px;margin-top:4px;}
+
+  nav{display:flex;gap:4px;margin:22px 0 20px;border-bottom:1px solid var(--line);}
+  .tab{
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.04em;
+    background:none;border:none;color:var(--parchment-dim);
+    padding:10px 4px;margin-right:22px;cursor:pointer;position:relative;
+    text-transform:uppercase;
+  }
+  .tab.active{color:var(--cream);}
+  .tab.active::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--amber);}
+  .tab:hover{color:var(--cream);}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* stat cards */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:26px;}
+  .stat{background:var(--espresso-2);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;}
+  .stat .num{font-family:'Fraunces',serif;font-size:32px;font-weight:600;color:var(--amber);line-height:1;}
+  .stat .label{font-size:12px;color:var(--parchment-dim);margin-top:6px;}
+
+  h2.section-title{font-family:'Fraunces',serif;font-size:18px;font-weight:600;margin:30px 0 12px;color:var(--cream);}
+  h2.section-title:first-of-type{margin-top:0;}
+
+  /* due list */
+  .due-row{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:var(--espresso-2);border:1px solid var(--line);border-radius:8px;margin-bottom:7px;font-size:13.5px;}
+  .due-row .who{font-weight:500;}
+  .due-row .plan-tag{color:var(--parchment-dim);font-size:12px;margin-left:8px;}
+  .due-badge{font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 9px;border-radius:20px;white-space:nowrap;}
+  .due-badge.overdue{background:var(--rust-dim);color:#E8B39E;}
+  .due-badge.soon{background:var(--moss-dim);color:#D3DEB6;}
+  .empty-note{color:var(--parchment-dim);font-size:13px;font-style:italic;padding:10px 2px;}
+
+  /* controls row */
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;}
+  input[type=text],input[type=tel],input[type=date],input[type=number],select,textarea{
+    background:var(--espresso-2);border:1px solid var(--line);color:var(--cream);
+    border-radius:7px;padding:9px 11px;font-family:'IBM Plex Sans',sans-serif;font-size:13.5px;
+  }
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--amber);}
+  .search-input{flex:1;min-width:180px;}
+  select.filter{min-width:140px;}
+
+  button{
+    font-family:'IBM Plex Sans',sans-serif;font-weight:500;font-size:13px;
+    border-radius:7px;padding:9px 16px;cursor:pointer;border:1px solid transparent;
+  }
+  .btn-primary{background:var(--amber);color:#26190B;border-color:var(--amber);}
+  .btn-primary:hover{background:#DDA968;}
+  .btn-ghost{background:transparent;color:var(--cream);border-color:var(--line);}
+  .btn-ghost:hover{border-color:var(--amber);color:var(--amber);}
+  .btn-small{padding:6px 11px;font-size:12px;}
+  .btn-danger{background:transparent;color:var(--rust);border-color:var(--rust-dim);}
+  .btn-danger:hover{background:var(--rust-dim);}
+
+  /* subscriber card */
+  .sub-card{background:var(--espresso-2);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden;}
+  .sub-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer;gap:12px;flex-wrap:wrap;}
+  .sub-name-block{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+  .sub-name{font-family:'Fraunces',serif;font-weight:600;font-size:16.5px;}
+  .status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;position:relative;top:-1px;}
+  .status-dot.active{background:var(--moss);}
+  .status-dot.paused{background:var(--amber);}
+  .status-dot.cancelled{background:var(--parchment-dim);}
+  .plan-chip{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--parchment-dim);}
+
+  .beans{display:flex;gap:3px;flex-wrap:wrap;max-width:220px;}
+  .bean{width:9px;height:9px;border-radius:50% 50% 50% 0;transform:rotate(45deg);background:var(--line);flex-shrink:0;}
+  .bean.filled{background:var(--amber);}
+  .progress-text{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--parchment-dim);}
+
+  .sub-body{display:none;padding:0 16px 16px;border-top:1px solid var(--line);}
+  .sub-body.open{display:block;}
+  .sub-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0;font-size:12.5px;}
+  .sub-meta .k{color:var(--parchment-dim);font-size:11px;text-transform:uppercase;letter-spacing:.04em;font-family:'IBM Plex Mono',monospace;margin-bottom:2px;}
+  .sub-meta a{color:var(--moss);text-decoration:none;}
+  .sub-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 14px;}
+  .log-list{max-height:150px;overflow-y:auto;font-size:12.5px;border-top:1px dashed var(--line);padding-top:10px;}
+  .log-list div{padding:3px 0;color:var(--parchment-dim);}
+  .log-list span{color:var(--cream);}
+
+  /* plans */
+  .plan-card{background:var(--espresso-2);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:10px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;}
+  .plan-name{font-family:'Fraunces',serif;font-weight:600;font-size:16px;}
+  .plan-detail{font-size:12.5px;color:var(--parchment-dim);margin-top:4px;}
+  .plan-actions{display:flex;gap:8px;}
+
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(10,7,5,.65);display:none;align-items:center;justify-content:center;padding:20px;z-index:50;}
+  .overlay.open{display:flex;}
+  .modal{background:var(--espresso-3);border:1px solid var(--line);border-radius:12px;padding:22px;width:100%;max-width:440px;max-height:88vh;overflow-y:auto;}
+  .modal h3{font-family:'Fraunces',serif;margin:0 0 16px;font-size:19px;}
+  .field{margin-bottom:12px;display:flex;flex-direction:column;gap:5px;}
+  .field label{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--parchment-dim);font-family:'IBM Plex Mono',monospace;}
+  .field input,.field select,.field textarea{width:100%;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--moss-dim);color:#E4EACB;padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;}
+  .toast.show{opacity:1;}
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <p class="brand-eyebrow">Chika Reserve — Coffee Collective</p>
+      <h1>Subscriber Log</h1>
+      <p class="sub">Track who's on what plan, and how many deliveries are left — no chat-scrolling required.</p>
+    </div>
+  </header>
+
+  <nav>
+    <button class="tab active" data-view="overview">Overview</button>
+    <button class="tab" data-view="subscribers">Subscribers</button>
+    <button class="tab" data-view="plans">Plans</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <div class="view active" id="view-overview">
+    <div class="stats" id="stats"></div>
+    <h2 class="section-title">Due soon or overdue</h2>
+    <div id="due-list"></div>
+  </div>
+
+  <!-- SUBSCRIBERS -->
+  <div class="view" id="view-subscribers">
+    <div class="controls">
+      <input type="text" class="search-input" id="search" placeholder="Search by name or phone…">
+      <select class="filter" id="filter-plan"><option value="">All plans</option></select>
+      <select class="filter" id="filter-status">
+        <option value="">All statuses</option>
+        <option value="active">Active</option>
+        <option value="paused">Paused</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+      <button class="btn-primary" id="btn-add-sub">+ Add subscriber</button>
+    </div>
+    <div id="sub-list"></div>
+  </div>
+
+  <!-- PLANS -->
+  <div class="view" id="view-plans">
+    <div class="controls">
+      <button class="btn-primary" id="btn-add-plan">+ Add plan</button>
+    </div>
+    <div id="plan-list"></div>
+  </div>
+
+</div>
+
+<!-- Subscriber modal -->
+<div class="overlay" id="sub-overlay">
+  <div class="modal">
+    <h3 id="sub-modal-title">Add subscriber</h3>
+    <input type="hidden" id="sub-id">
+    <div class="field"><label>Name</label><input type="text" id="f-name" placeholder="Customer name"></div>
+    <div class="field"><label>WhatsApp number</label><input type="tel" id="f-phone" placeholder="e.g. 31612345678"></div>
+    <div class="field"><label>Plan</label><select id="f-plan"></select></div>
+    <div class="two-col">
+      <div class="field"><label>Deliveries included</label><input type="number" id="f-total" min="1"></div>
+      <div class="field"><label>Deliveries used</label><input type="number" id="f-used" min="0"></div>
+    </div>
+    <div class="two-col">
+      <div class="field"><label>Start date</label><input type="date" id="f-start"></div>
+      <div class="field"><label>Status</label>
+        <select id="f-status">
+          <option value="active">Active</option>
+          <option value="paused">Paused</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Notes</label><textarea id="f-notes" rows="2" placeholder="Delivery address, preferences, grind size…"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="sub-cancel">Cancel</button>
+      <button class="btn-primary" id="sub-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Plan modal -->
+<div class="overlay" id="plan-overlay">
+  <div class="modal">
+    <h3 id="plan-modal-title">Add plan</h3>
+    <input type="hidden" id="plan-id">
+    <div class="field"><label>Plan name</label><input type="text" id="p-name" placeholder="e.g. Monthly 2-bag"></div>
+    <div class="two-col">
+      <div class="field"><label>Deliveries included</label><input type="number" id="p-total" min="1" value="1"></div>
+      <div class="field"><label>Frequency (days)</label><input type="number" id="p-freq" min="1" value="30"></div>
+    </div>
+    <div class="field"><label>Price (optional)</label><input type="text" id="p-price" placeholder="e.g. €28 / delivery"></div>
+    <div class="field"><label>Description (optional)</label><textarea id="p-desc" rows="2" placeholder="What's included"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="plan-cancel">Cancel</button>
+      <button class="btn-primary" id="plan-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let plans = [];
+let subs = [];
+let openSubId = null;
+
+const todayStr = () => new Date().toISOString().slice(0,10);
+const daysBetween = (a,b) => Math.round((new Date(b) - new Date(a)) / 86400000);
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+async function loadData(){
+  try{
+    const p = await window.storage.get('plans');
+    plans = p ? JSON.parse(p.value) : defaultPlans();
+  }catch(e){ plans = defaultPlans(); }
+  try{
+    const s = await window.storage.get('subscribers');
+    subs = s ? JSON.parse(s.value) : [];
+  }catch(e){ subs = []; }
+  if(!(await hasKey('plans'))) await savePlans();
+  renderAll();
+}
+
+async function hasKey(key){
+  try{ await window.storage.get(key); return true; }catch(e){ return false; }
+}
+
+function defaultPlans(){
+  return [
+    {id:crypto.randomUUID(), name:'Trial — 2 bags', total:2, freqDays:14, price:'', desc:''},
+    {id:crypto.randomUUID(), name:'Monthly — 1 bag', total:1, freqDays:30, price:'', desc:''},
+    {id:crypto.randomUUID(), name:'Monthly — 2 bags', total:2, freqDays:30, price:'', desc:''},
+  ];
+}
+
+async function savePlans(){
+  try{ await window.storage.set('plans', JSON.stringify(plans)); }
+  catch(e){ toast('Could not save plans'); }
+}
+async function saveSubs(){
+  try{ await window.storage.set('subscribers', JSON.stringify(subs)); }
+  catch(e){ toast('Could not save subscribers'); }
+}
+
+function planById(id){ return plans.find(p=>p.id===id); }
+
+function nextDueDate(sub){
+  const base = sub.lastDeliveryDate || sub.startDate;
+  const plan = planById(sub.planId);
+  const freq = plan ? plan.freqDays : 30;
+  const d = new Date(base);
+  d.setDate(d.getDate() + freq);
+  return d.toISOString().slice(0,10);
+}
+
+/* ---------- nav ---------- */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('view-'+tab.dataset.view).classList.add('active');
+  });
+});
+
+/* ---------- render ---------- */
+function renderAll(){
+  renderStats();
+  renderDue();
+  renderPlanFilter();
+  renderSubs();
+  renderPlans();
+  renderPlanSelect();
+}
+
+function renderStats(){
+  const active = subs.filter(s=>s.status==='active').length;
+  const now = new Date();
+  const dueSoon = subs.filter(s=>{
+    if(s.status!=='active') return false;
+    const diff = daysBetween(now, nextDueDate(s));
+    return diff <= 7;
+  }).length;
+  const thisMonthDeliveries = subs.reduce((sum,s)=>{
+    const logs = (s.log||[]).filter(l=>{
+      const d = new Date(l.date);
+      return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+    });
+    return sum + logs.length;
+  },0);
+
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="num">${active}</div><div class="label">Active subscribers</div></div>
+    <div class="stat"><div class="num">${dueSoon}</div><div class="label">Due within 7 days</div></div>
+    <div class="stat"><div class="num">${thisMonthDeliveries}</div><div class="label">Deliveries logged this month</div></div>
+    <div class="stat"><div class="num">${plans.length}</div><div class="label">Plans offered</div></div>
+  `;
+}
+
+function renderDue(){
+  const now = new Date();
+  const rows = subs
+    .filter(s=>s.status==='active')
+    .map(s=>({s, diff: daysBetween(now, nextDueDate(s))}))
+    .filter(r=>r.diff <= 7)
+    .sort((a,b)=>a.diff-b.diff);
+
+  const el = document.getElementById('due-list');
+  if(!rows.length){ el.innerHTML = '<p class="empty-note">Nothing due in the next 7 days.</p>'; return; }
+
+  el.innerHTML = rows.map(({s,diff})=>{
+    const plan = planById(s.planId);
+    const badge = diff < 0
+      ? `<span class="due-badge overdue">${Math.abs(diff)}d overdue</span>`
+      : diff === 0
+        ? `<span class="due-badge overdue">Due today</span>`
+        : `<span class="due-badge soon">Due in ${diff}d</span>`;
+    return `<div class="due-row">
+      <div><span class="who">${escapeHtml(s.name)}</span><span class="plan-tag">${plan ? escapeHtml(plan.name) : '—'}</span></div>
+      ${badge}
+    </div>`;
+  }).join('');
+}
+
+function renderPlanFilter(){
+  const sel = document.getElementById('filter-plan');
+  const current = sel.value;
+  sel.innerHTML = '<option value="">All plans</option>' + plans.map(p=>`<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+  sel.value = current;
+}
+
+function renderPlanSelect(){
+  const sel = document.getElementById('f-plan');
+  sel.innerHTML = plans.map(p=>`<option value="${p.id}">${escapeHtml(p.name)} (${p.total} deliveries)</option>`).join('');
+}
+
+function beansHtml(used, total){
+  const capped = Math.min(total, 24);
+  let html = '';
+  for(let i=0;i<capped;i++){
+    html += `<span class="bean ${i<used ? 'filled':''}"></span>`;
+  }
+  return `<div class="beans">${html}</div><span class="progress-text">${used}/${total}</span>`;
+}
+
+function renderSubs(){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const planFilter = document.getElementById('filter-plan').value;
+  const statusFilter = document.getElementById('filter-status').value;
+
+  let list = subs.filter(s=>{
+    if(planFilter && s.planId !== planFilter) return false;
+    if(statusFilter && s.status !== statusFilter) return false;
+    if(q && !(s.name.toLowerCase().includes(q) || (s.phone||'').includes(q))) return false;
+    return true;
+  });
+
+  const el = document.getElementById('sub-list');
+  if(!list.length){ el.innerHTML = '<p class="empty-note">No subscribers match yet. Add your first one above.</p>'; return; }
+
+  el.innerHTML = list.map(s=>{
+    const plan = planById(s.planId);
+    const isOpen = openSubId === s.id;
+    const waLink = s.phone ? `https://wa.me/${s.phone.replace(/\D/g,'')}` : null;
+    const due = nextDueDate(s);
+    const logs = (s.log||[]).slice().reverse();
+    return `
+    <div class="sub-card">
+      <div class="sub-head" data-id="${s.id}">
+        <div class="sub-name-block">
+          <span class="status-dot ${s.status}"></span>
+          <span class="sub-name">${escapeHtml(s.name)}</span>
+          <span class="plan-chip">${plan ? escapeHtml(plan.name) : 'No plan'}</span>
+        </div>
+        ${beansHtml(s.deliveriesUsed, s.deliveriesTotal)}
+      </div>
+      <div class="sub-body ${isOpen?'open':''}">
+        <div class="sub-meta">
+          <div><div class="k">WhatsApp</div>${s.phone ? `<a href="${waLink}" target="_blank" rel="noopener">${escapeHtml(s.phone)} ↗</a>` : '—'}</div>
+          <div><div class="k">Status</div>${s.status}</div>
+          <div><div class="k">Started</div>${s.startDate || '—'}</div>
+          <div><div class="k">Next due</div>${due}</div>
+        </div>
+        ${s.notes ? `<div class="sub-meta"><div><div class="k">Notes</div>${escapeHtml(s.notes)}</div></div>` : ''}
+        <div class="sub-actions">
+          <button class="btn-primary btn-small" onclick="logDelivery('${s.id}')">Log delivery</button>
+          <button class="btn-ghost btn-small" onclick="openEditSub('${s.id}')">Edit</button>
+          <button class="btn-danger btn-small" onclick="deleteSub('${s.id}')">Delete</button>
+        </div>
+        <div class="log-list">
+          ${logs.length ? logs.map(l=>`<div>${l.date} — <span>delivery logged</span></div>`).join('') : '<div>No deliveries logged yet.</div>'}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('.sub-head').forEach(head=>{
+    head.addEventListener('click', ()=>{
+      const id = head.dataset.id;
+      openSubId = openSubId === id ? null : id;
+      renderSubs();
+    });
+  });
+}
+
+function renderPlans(){
+  const el = document.getElementById('plan-list');
+  if(!plans.length){ el.innerHTML = '<p class="empty-note">No plans yet.</p>'; return; }
+  el.innerHTML = plans.map(p=>{
+    const inUse = subs.filter(s=>s.planId===p.id).length;
+    return `<div class="plan-card">
+      <div>
+        <div class="plan-name">${escapeHtml(p.name)}</div>
+        <div class="plan-detail">${p.total} deliveries · every ${p.freqDays} days${p.price ? ' · '+escapeHtml(p.price) : ''} · ${inUse} subscriber${inUse===1?'':'s'}</div>
+        ${p.desc ? `<div class="plan-detail">${escapeHtml(p.desc)}</div>` : ''}
+      </div>
+      <div class="plan-actions">
+        <button class="btn-ghost btn-small" onclick="openEditPlan('${p.id}')">Edit</button>
+        <button class="btn-danger btn-small" onclick="deletePlan('${p.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(str){
+  return (str||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ---------- filters/search live ---------- */
+document.getElementById('search').addEventListener('input', renderSubs);
+document.getElementById('filter-plan').addEventListener('change', renderSubs);
+document.getElementById('filter-status').addEventListener('change', renderSubs);
+
+/* ---------- subscriber modal ---------- */
+const subOverlay = document.getElementById('sub-overlay');
+document.getElementById('btn-add-sub').addEventListener('click', ()=>openAddSub());
+document.getElementById('sub-cancel').addEventListener('click', ()=>subOverlay.classList.remove('open'));
+
+function openAddSub(){
+  document.getElementById('sub-modal-title').textContent = 'Add subscriber';
+  document.getElementById('sub-id').value = '';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-phone').value = '';
+  renderPlanSelect();
+  document.getElementById('f-plan').value = plans[0] ? plans[0].id : '';
+  document.getElementById('f-total').value = plans[0] ? plans[0].total : 1;
+  document.getElementById('f-used').value = 0;
+  document.getElementById('f-start').value = todayStr();
+  document.getElementById('f-status').value = 'active';
+  document.getElementById('f-notes').value = '';
+  subOverlay.classList.add('open');
+}
+
+document.getElementById('f-plan').addEventListener('change', (e)=>{
+  const plan = planById(e.target.value);
+  if(plan && !document.getElementById('sub-id').value){
+    document.getElementById('f-total').value = plan.total;
+  }
+});
+
+window.openEditSub = function(id){
+  const s = subs.find(x=>x.id===id);
+  if(!s) return;
+  document.getElementById('sub-modal-title').textContent = 'Edit subscriber';
+  document.getElementById('sub-id').value = s.id;
+  document.getElementById('f-name').value = s.name;
+  document.getElementById('f-phone').value = s.phone || '';
+  renderPlanSelect();
+  document.getElementById('f-plan').value = s.planId;
+  document.getElementById('f-total').value = s.deliveriesTotal;
+  document.getElementById('f-used').value = s.deliveriesUsed;
+  document.getElementById('f-start').value = s.startDate;
+  document.getElementById('f-status').value = s.status;
+  document.getElementById('f-notes').value = s.notes || '';
+  subOverlay.classList.add('open');
+}
+
+document.getElementById('sub-save').addEventListener('click', async ()=>{
+  const id = document.getElementById('sub-id').value;
+  const name = document.getElementById('f-name').value.trim();
+  if(!name){ toast('Name is required'); return; }
+  const data = {
+    name,
+    phone: document.getElementById('f-phone').value.trim(),
+    planId: document.getElementById('f-plan').value,
+    deliveriesTotal: parseInt(document.getElementById('f-total').value)||1,
+    deliveriesUsed: parseInt(document.getElementById('f-used').value)||0,
+    startDate: document.getElementById('f-start').value || todayStr(),
+    status: document.getElementById('f-status').value,
+    notes: document.getElementById('f-notes').value.trim(),
+  };
+  if(id){
+    const s = subs.find(x=>x.id===id);
+    Object.assign(s, data);
+  } else {
+    subs.push({ id: crypto.randomUUID(), ...data, lastDeliveryDate:null, log:[] });
+  }
+  await saveSubs();
+  subOverlay.classList.remove('open');
+  renderAll();
+  toast('Subscriber saved');
+});
+
+window.deleteSub = async function(id){
+  if(!confirm('Delete this subscriber? This cannot be undone.')) return;
+  subs = subs.filter(s=>s.id!==id);
+  await saveSubs();
+  renderAll();
+  toast('Subscriber deleted');
+}
+
+window.logDelivery = async function(id){
+  const s = subs.find(x=>x.id===id);
+  if(!s) return;
+  s.deliveriesUsed = (s.deliveriesUsed||0) + 1;
+  s.lastDeliveryDate = todayStr();
+  s.log = s.log || [];
+  s.log.push({date: todayStr()});
+  await saveSubs();
+  renderAll();
+  toast('Delivery logged for ' + s.name);
+}
+
+/* ---------- plan modal ---------- */
+const planOverlay = document.getElementById('plan-overlay');
+document.getElementById('btn-add-plan').addEventListener('click', ()=>{
+  document.getElementById('plan-modal-title').textContent = 'Add plan';
+  document.getElementById('plan-id').value = '';
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-total').value = 1;
+  document.getElementById('p-freq').value = 30;
+  document.getElementById('p-price').value = '';
+  document.getElementById('p-desc').value = '';
+  planOverlay.classList.add('open');
+});
+document.getElementById('plan-cancel').addEventListener('click', ()=>planOverlay.classList.remove('open'));
+
+window.openEditPlan = function(id){
+  const p = planById(id);
+  if(!p) return;
+  document.getElementById('plan-modal-title').textContent = 'Edit plan';
+  document.getElementById('plan-id').value = p.id;
+  document.getElementById('p-name').value = p.name;
+  document.getElementById('p-total').value = p.total;
+  document.getElementById('p-freq').value = p.freqDays;
+  document.getElementById('p-price').value = p.price || '';
+  document.getElementById('p-desc').value = p.desc || '';
+  planOverlay.classList.add('open');
+}
+
+document.getElementById('plan-save').addEventListener('click', async ()=>{
+  const id = document.getElementById('plan-id').value;
+  const name = document.getElementById('p-name').value.trim();
+  if(!name){ toast('Plan name is required'); return; }
+  const data = {
+    name,
+    total: parseInt(document.getElementById('p-total').value)||1,
+    freqDays: parseInt(document.getElementById('p-freq').value)||30,
+    price: document.getElementById('p-price').value.trim(),
+    desc: document.getElementById('p-desc').value.trim(),
+  };
+  if(id){
+    Object.assign(planById(id), data);
+  } else {
+    plans.push({ id: crypto.randomUUID(), ...data });
+  }
+  await savePlans();
+  planOverlay.classList.remove('open');
+  renderAll();
+  toast('Plan saved');
+});
+
+window.deletePlan = async function(id){
+  if(subs.some(s=>s.planId===id)){
+    toast('Reassign subscribers off this plan before deleting it');
+    return;
+  }
+  if(!confirm('Delete this plan?')) return;
+  plans = plans.filter(p=>p.id!==id);
+  await savePlans();
+  renderAll();
+  toast('Plan deleted');
+}
+
+[subOverlay, planOverlay].forEach(ov=>{
+  ov.addEventListener('click', (e)=>{ if(e.target===ov) ov.classList.remove('open'); });
+});
+
+loadData();
+</script>
+</body>
+</html>

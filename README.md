@@ -7,7 +7,8 @@ A small private tool to track orders (subscribers and cafés), keep inventory pe
 ## What it does
 
 - **Today**: deliveries due in the next 14 days (overdue highlighted), stock alerts, one-tap **Delivered**, WhatsApp tap-to-chat link.
-- **Orders**: subscriber or café, recurring (default every 28 days) or one-off, bags per lot, status (active / paused / completed / cancelled).
+- **Orders**: subscriber or café, with the **subscription plan** (required, shown on every delivery card, reminder and calendar event so the right box gets packed), recurring (default every 28 days) or one-off, bags per lot, status (active / paused / completed / cancelled).
+- **Delivery promise**: when you create an order you enter the date it was confirmed on WhatsApp (default today). The first delivery date is calculated automatically as that date + 7 days (set `DELIVERY_SLA_DAYS` to change). Editing an order lets you reschedule explicitly.
 - **Stock**: current bags per lot, restock or correct with a +/− box, reorder level per lot, log of recent movements.
 - **Delivered** = stock goes down automatically, delivery count goes up, and the next delivery date moves forward by the cadence (from the later of the scheduled date and today, so a late delivery doesn't leave the next one already overdue). One-offs become *completed*.
 - **Alerts**: a lot is **low** when stock ≤ its reorder level, and **short** when bags promised to deliveries in the next 14 days exceed stock.

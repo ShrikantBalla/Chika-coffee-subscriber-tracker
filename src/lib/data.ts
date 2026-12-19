@@ -3,6 +3,7 @@ import { addDays, today } from "./dates";
 
 export const MIN_DELIVERIES = 3; // founding-member minimum
 export const DEFAULT_CADENCE = 28;
+export const SLA_DAYS = Number(process.env.DELIVERY_SLA_DAYS) || 7; // promised max days from order confirmation to first delivery
 export const FORECAST_DAYS = Number(process.env.FORECAST_DAYS) || 14;
 
 export type Product = {
@@ -25,12 +26,14 @@ export type Order = {
   deliveries_done: number;
   status: "active" | "paused" | "completed" | "cancelled";
   notes: string | null;
+  confirmed_on: string | null;
+  plan: string | null;
   items: { product_id: number; name: string; qty: number }[];
 };
 
 const ORDER_SELECT = `
   select o.id, o.customer_name, o.channel, o.phone, o.address, o.cadence_days,
-         o.next_delivery::text as next_delivery, o.deliveries_done, o.status, o.notes,
+         o.next_delivery::text as next_delivery, o.deliveries_done, o.status, o.notes, o.confirmed_on::text as confirmed_on, o.plan,
          coalesce(json_agg(json_build_object('product_id', p.id, 'name', p.name, 'qty', oi.qty)
                   order by p.name) filter (where p.id is not null), '[]') as items
   from orders o
@@ -105,7 +108,17 @@ export function stockAlerts(products: Product[]): StockAlert[] {
   return out;
 }
 
+export async function getPlans(): Promise<string[]> {
+  const rows = await q<{ plan: string }>(
+    "select plan from orders where plan is not null and plan <> '' group by plan order by count(*) desc, plan",
+  );
+  return rows.map((r) => r.plan);
+}
+
 export const itemsSummary = (o: Order) => o.items.map((i) => `${i.qty}× ${i.name}`).join(", ") || "No items";
+
+/** What to pack, with the plan first so the wrong box doesn't go out. */
+export const packLine = (o: Order) => `${o.plan ? `[${o.plan}] ` : ""}${itemsSummary(o)}`;
 
 export const whatsappLink = (phone: string | null) => {
   if (!phone) return null;

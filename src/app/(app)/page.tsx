@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { markDelivered, sendTestReminder } from "../actions";
-import { FORECAST_DAYS, MIN_DELIVERIES, getOrders, getProducts, getUpcoming, itemsSummary, stockAlerts, whatsappLink } from "@/lib/data";
-import { daysBetween, relativeLabel, today } from "@/lib/dates";
+import { FORECAST_DAYS, MIN_DELIVERIES, SLA_DAYS, getOrders, getProducts, getUpcoming, itemsSummary, stockAlerts, whatsappLink } from "@/lib/data";
+import { daysBetween, formatDate, relativeLabel, today } from "@/lib/dates";
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ reminder?: string }> }) {
   const { reminder } = await searchParams;
@@ -49,7 +49,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 <Link href={`/orders/${o.id}`}><b>{o.customer_name}</b></Link>{" "}
                 <span className={`badge ${diff < 0 ? "bad" : diff <= 1 ? "warn" : ""}`}>{relativeLabel(o.next_delivery, now)}</span>{" "}
                 <span className="badge">{o.channel === "cafe" ? "café" : "subscriber"}</span>
-                <div className="muted">{itemsSummary(o)}</div>
+                <div style={{ marginTop: 4 }}>
+                  <span className="badge ok">Plan: {o.plan ?? "not set"}</span>
+                </div>
+                <div><b>Pack:</b> {itemsSummary(o)}</div>
+                {o.deliveries_done === 0 && o.confirmed_on && (
+                  <div className="muted">Confirmed {formatDate(o.confirmed_on)} · {SLA_DAYS}-day delivery promise</div>
+                )}
                 {o.cadence_days && (
                   <div className="muted">Delivery #{n}{n <= MIN_DELIVERIES && o.channel === "subscriber" ? ` of ${MIN_DELIVERIES} minimum` : ""}</div>
                 )}

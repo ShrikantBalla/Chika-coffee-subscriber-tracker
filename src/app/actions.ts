@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { destroySession, requireAuth } from "@/lib/auth";
 import { q, tx } from "@/lib/db";
-import { isDateString, today } from "@/lib/dates";
+import { addDays, isDateString, today } from "@/lib/dates";
+import { SLA_DAYS } from "@/lib/data";
 import { sendReminders } from "@/lib/reminders";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -31,10 +32,15 @@ export async function saveOrder(fd: FormData) {
   const channel = str(fd, "channel") === "cafe" ? "cafe" : "subscriber";
   const recurring = str(fd, "kind") !== "one-off";
   const cadence = recurring ? Math.min(Math.max(int(fd, "cadence_days", 28), 1), 365) : null;
-  const next = str(fd, "next_delivery");
+  const plan = str(fd, "plan").slice(0, 60);
+  const confirmed = str(fd, "confirmed_on") || today();
+  // New orders: delivery is due SLA_DAYS after confirmation. Editing an order lets you reschedule explicitly.
+  const next = id ? str(fd, "next_delivery") : isDateString(confirmed) ? addDays(confirmed, SLA_DAYS) : "";
   const status = ["active", "paused", "completed", "cancelled"].includes(str(fd, "status")) ? str(fd, "status") : "active";
 
   if (!name) fail("Customer name is required.");
+  if (!plan) fail("Enter the subscription plan, so the right goods get packed.");
+  if (!isDateString(confirmed)) fail("Pick a valid confirmation date.");
   if (!isDateString(next)) fail("Pick a valid next-delivery date.");
 
   const items: [number, number][] = [];
@@ -47,18 +53,18 @@ export async function saveOrder(fd: FormData) {
 
   const savedId = await tx(async (c) => {
     let oid = id;
-    const vals = [name, channel, str(fd, "phone") || null, str(fd, "address") || null, cadence, next, status, str(fd, "notes") || null];
+    const vals = [name, channel, str(fd, "phone") || null, str(fd, "address") || null, cadence, next, status, str(fd, "notes") || null, plan, confirmed];
     if (oid) {
       await c.query(
         `update orders set customer_name=$1, channel=$2, phone=$3, address=$4, cadence_days=$5,
-           next_delivery=$6, status=$7, notes=$8 where id=$9`,
+           next_delivery=$6, status=$7, notes=$8, plan=$9, confirmed_on=$10 where id=$11`,
         [...vals, oid],
       );
       await c.query("delete from order_items where order_id=$1", [oid]);
     } else {
       const r = await c.query(
-        `insert into orders (customer_name, channel, phone, address, cadence_days, next_delivery, status, notes)
-         values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
+        `insert into orders (customer_name, channel, phone, address, cadence_days, next_delivery, status, notes, plan, confirmed_on)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
         vals,
       );
       oid = r.rows[0].id as number;

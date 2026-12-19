@@ -1,5 +1,5 @@
 import { addDays, formatDate, today } from "./dates";
-import { getProducts, getUpcoming, itemsSummary, stockAlerts } from "./data";
+import { getProducts, getUpcoming, packLine, stockAlerts } from "./data";
 
 const HORIZON_DAYS = 90;
 
@@ -58,7 +58,7 @@ export async function buildCalendar(): Promise<string> {
     const first = overdue ? now : o.next_delivery;
     const where = o.address ? `\n${o.address}` : "";
     const phone = o.phone ? `\n${o.phone}` : "";
-    const base = `${itemsSummary(o)}${where}${phone}`;
+    const base = `${packLine(o)}${where}${phone}`;
 
     events.push({
       uid: `order-${o.id}-${first}@chika-ops`,

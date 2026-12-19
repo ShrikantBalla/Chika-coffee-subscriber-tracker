@@ -1,5 +1,5 @@
 import { daysBetween, relativeLabel, today } from "./dates";
-import { getProducts, getUpcoming, itemsSummary, stockAlerts } from "./data";
+import { getProducts, getUpcoming, packLine, stockAlerts } from "./data";
 
 const REMINDER_DAYS = Number(process.env.REMINDER_DAYS) || 3;
 
@@ -33,9 +33,9 @@ export async function sendReminders(opts: { force?: boolean } = {}): Promise<Rem
     for (const o of orders) {
       const when = relativeLabel(o.next_delivery, now);
       const n = o.cadence_days ? ` (delivery #${o.deliveries_done + 1})` : "";
-      lines.push(`- ${when}: ${o.customer_name}${n} — ${itemsSummary(o)}${o.address ? ` — ${o.address}` : ""}`);
+      lines.push(`- ${when}: ${o.customer_name}${n} — ${packLine(o)}${o.address ? ` — ${o.address}` : ""}`);
       html.push(
-        `<li><b>${esc(when)}</b>: ${esc(o.customer_name)}${esc(n)} — ${esc(itemsSummary(o))}${
+        `<li><b>${esc(when)}</b>: ${esc(o.customer_name)}${esc(n)} — ${esc(packLine(o))}${
           o.address ? ` — ${esc(o.address)}` : ""
         }</li>`,
       );

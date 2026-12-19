@@ -1,14 +1,17 @@
 import type { Order, Product } from "@/lib/data";
-import { DEFAULT_CADENCE } from "@/lib/data";
-import { addDays, today } from "@/lib/dates";
+import { DEFAULT_CADENCE, SLA_DAYS } from "@/lib/data";
+import { today } from "@/lib/dates";
+import ConfirmedOn from "./ConfirmedOn";
 
 export default function OrderForm({
   products,
+  plans,
   order,
   action,
   error,
 }: {
   products: Product[];
+  plans: string[];
   order?: Order;
   action: (fd: FormData) => Promise<void>;
   error?: string;
@@ -40,6 +43,12 @@ export default function OrderForm({
         </div>
       </div>
 
+      <label htmlFor="plan">Subscription plan (café: e.g. Wholesale)</label>
+      <input id="plan" name="plan" list="plans" required maxLength={60} defaultValue={order?.plan ?? ""} placeholder="e.g. Taster" autoComplete="off" />
+      <datalist id="plans">
+        {plans.map((p) => <option key={p} value={p} />)}
+      </datalist>
+
       <label htmlFor="address">Delivery address</label>
       <input id="address" name="address" defaultValue={order?.address ?? ""} />
 
@@ -57,12 +66,14 @@ export default function OrderForm({
         </div>
       </div>
 
-      <div className="grid2">
-        <div>
-          <label htmlFor="next_delivery">Next delivery</label>
-          <input id="next_delivery" name="next_delivery" type="date" required defaultValue={order?.next_delivery ?? addDays(today(), 7)} />
-        </div>
-        {order && (
+      <ConfirmedOn defaultValue={order?.confirmed_on ?? today()} days={SLA_DAYS} showDue={!order} />
+
+      {order && (
+        <div className="grid2">
+          <div>
+            <label htmlFor="next_delivery">Next delivery (change to reschedule)</label>
+            <input id="next_delivery" name="next_delivery" type="date" required defaultValue={order.next_delivery} />
+          </div>
           <div>
             <label htmlFor="status">Status</label>
             <select id="status" name="status" defaultValue={order.status}>
@@ -72,8 +83,8 @@ export default function OrderForm({
               <option value="cancelled">Cancelled</option>
             </select>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <label>Bags per delivery</label>
       <div className="items">

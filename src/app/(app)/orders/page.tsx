@@ -29,6 +29,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
               <div>
                 <b>{o.customer_name}</b>{" "}
                 <span className="badge">{o.channel === "cafe" ? "café" : "subscriber"}</span>{" "}
+                {o.plan && <span className="badge ok">{o.plan}</span>}{" "}
                 {o.status !== "active" && <span className="badge warn">{o.status}</span>}
                 <div className="muted">{itemsSummary(o)}</div>
                 <div className="muted">

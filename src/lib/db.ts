@@ -32,6 +32,8 @@ create table if not exists orders (
   notes text,
   created_at timestamptz not null default now()
 );
+alter table orders add column if not exists confirmed_on date;
+alter table orders add column if not exists plan text;
 create table if not exists order_items (
   order_id int not null references orders(id) on delete cascade,
   product_id int not null references products(id),

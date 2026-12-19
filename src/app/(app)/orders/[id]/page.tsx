@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import OrderForm from "@/components/OrderForm";
-import { getOrder, getProducts } from "@/lib/data";
+import { getOrder, getPlans, getProducts } from "@/lib/data";
 import { deleteOrder, saveOrder } from "../../../actions";
 
 export default async function EditOrder({
@@ -13,14 +13,14 @@ export default async function EditOrder({
   const [{ id }, { error }] = await Promise.all([params, searchParams]);
   const num = Number(id);
   if (!Number.isInteger(num)) notFound();
-  const [order, products] = await Promise.all([getOrder(num), getProducts()]);
+  const [order, products, plans] = await Promise.all([getOrder(num), getProducts(), getPlans()]);
   if (!order) notFound();
 
   return (
     <>
       <h1>{order.customer_name}</h1>
       <p className="muted">{order.deliveries_done} deliveries completed</p>
-      <OrderForm products={products} order={order} action={saveOrder} error={error} />
+      <OrderForm products={products} plans={plans} order={order} action={saveOrder} error={error} />
       <h2>Danger zone</h2>
       <form action={deleteOrder}>
         <input type="hidden" name="id" value={order.id} />

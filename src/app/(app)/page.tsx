@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { markDelivered, sendTestReminder } from "../actions";
 import { FORECAST_DAYS, MIN_DELIVERIES, getOrders, getProducts, getUpcoming, itemsSummary, stockAlerts, whatsappLink } from "@/lib/data";
 import { daysBetween, relativeLabel, today } from "@/lib/dates";
@@ -9,6 +10,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const [upcoming, products, active] = await Promise.all([getUpcoming(FORECAST_DAYS), getProducts(), getOrders("active")]);
   const alerts = stockAlerts(products);
   const bags = products.filter((p) => p.active).reduce((n, p) => n + Math.max(p.stock, 0), 0);
+  const host = (await headers()).get("host");
+  const token = process.env.CALENDAR_TOKEN;
+  const calendarUrl = token && host ? `https://${host}/api/calendar?token=${token}` : null;
 
   return (
     <>
@@ -64,9 +68,22 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       })}
 
       <h2>Reminders</h2>
-      <form action={sendTestReminder}>
-        <button className="ghost sm" type="submit">Send me a reminder now</button>
-        <span className="muted"> · automatic digest every morning</span>
+      {calendarUrl ? (
+        <div className="card">
+          <b>Calendar reminders</b>
+          <p className="muted">
+            Subscribe once and every delivery and stock alert shows up in your Calendar app with notifications.
+          </p>
+          <a className="btn sm" href={calendarUrl.replace(/^https?:/, "webcal:")}>Subscribe in Calendar</a>
+          <label htmlFor="cal">Or copy the link</label>
+          <input id="cal" readOnly value={calendarUrl} />
+        </div>
+      ) : (
+        <p className="muted">Calendar reminders are off. Set CALENDAR_TOKEN to turn them on.</p>
+      )}
+      <form action={sendTestReminder} style={{ marginTop: 10 }}>
+        <button className="ghost sm" type="submit">Send me an email reminder now</button>
+        <span className="muted"> · only works if email is set up</span>
       </form>
     </>
   );

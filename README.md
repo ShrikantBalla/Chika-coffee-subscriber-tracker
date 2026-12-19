@@ -11,7 +11,8 @@ A small private tool to track orders (subscribers and cafés), keep inventory pe
 - **Stock**: current bags per lot, restock or correct with a +/− box, reorder level per lot, log of recent movements.
 - **Delivered** = stock goes down automatically, delivery count goes up, and the next delivery date moves forward by the cadence (from the later of the scheduled date and today, so a late delivery doesn't leave the next one already overdue). One-offs become *completed*.
 - **Alerts**: a lot is **low** when stock ≤ its reorder level, and **short** when bags promised to deliveries in the next 14 days exceed stock.
-- **Reminders**: every morning, one digest with deliveries due in the next 3 days (including overdue) plus any stock alerts. Nothing to report means no message.
+- **Calendar reminders** (no extra accounts): set `CALENDAR_TOKEN`, then tap **Subscribe in Calendar** on the Today page. Deliveries for the next 90 days appear as all-day events (recurring ones projected ahead), with a notification at 18:00 the evening before and 08:00 on the day. Stock alerts appear as events today with a 09:00 notification. Apple refreshes subscribed calendars on its own schedule, so changes can take a while to appear.
+- **Email digest** (optional): with Resend configured, every morning one digest with deliveries due in the next 3 days (including overdue) plus any stock alerts. Nothing to report means no message.
 
 Tables are created automatically on first load, and your four lots are seeded (Bababudangiri White Honey, Bababudangiri Black Honey, Malnad District Robusta, Coorg Forest) with stock 0.
 
@@ -26,14 +27,15 @@ Tables are created automatically on first load, and your four lots are seeded (B
    | `APP_PASSWORD` | your login password (long passphrase) |
    | `SESSION_SECRET` | `openssl rand -hex 32` |
    | `CRON_SECRET` | `openssl rand -hex 32` (Vercel sends it to the cron job automatically) |
-   | `RESEND_API_KEY` + `REMINDER_EMAIL` | free account at resend.com; email is your Resend sign-up address |
-   | `NTFY_TOPIC` | optional: install the ntfy app, subscribe to a long random topic name, use the same name here |
+   | `CALENDAR_TOKEN` | `openssl rand -hex 32`: secret in your private calendar link |
+   | `RESEND_API_KEY` + `REMINDER_EMAIL` | optional email digest: free account at resend.com; email is your Resend sign-up address |
+   | `NTFY_TOPIC` | optional: phone push via the ntfy app |
 
-4. **Redeploy**, open the site, sign in, then tap **Send me a reminder now** on the Today page to confirm the reminder channel works.
+4. **Redeploy**, open the site, sign in, then tap **Subscribe in Calendar** on the Today page (and **Send me an email reminder now** if you set up email).
 
 ## Good to know
 
-- **Access:** every page and action requires the signed session cookie (30 days). The only open route is the cron endpoint, which needs `CRON_SECRET`. Search engines are told to stay away.
+- **Access:** every page and action requires the signed session cookie (30 days). The only open routes are the cron endpoint (needs `CRON_SECRET`) and the calendar feed (needs `CALENDAR_TOKEN` in its link; change the variable to revoke the old link). Search engines are told to stay away.
 - **Timing:** `vercel.json` runs the digest at 06:00 UTC (07:00 winter / 08:00 summer in the Netherlands). On Vercel's Hobby plan a daily cron can fire any time within that hour.
 - **Stock can go negative** if you mark something delivered that you hadn't stocked. That is deliberate, so the shortfall stays visible instead of being hidden.
 - **Moving over from the old tracker:** there's no import; re-enter active subscribers once via *Orders → New order*.

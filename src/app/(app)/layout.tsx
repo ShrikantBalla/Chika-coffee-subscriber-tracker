@@ -13,6 +13,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Link href="/">Today</Link>
             <Link href="/orders">Orders</Link>
             <Link href="/inventory">Stock</Link>
+            <Link href="/plans">Plans</Link>
+            <Link href="/forecast">Forecast</Link>
           </nav>
           <form action={logout}>
             <button type="submit">Sign out</button>

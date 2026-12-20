@@ -12,6 +12,7 @@ export type Product = {
   stock: number;
   reorder_level: number;
   active: boolean;
+  monthly_supply: number | null; // bags you can source per 4-week cycle
   committed: number; // bags promised to deliveries within the forecast window
 };
 
@@ -44,7 +45,7 @@ const ORDER_SELECT = `
 export async function getProducts(): Promise<Product[]> {
   const horizon = addDays(today(), FORECAST_DAYS);
   return q<Product>(
-    `select p.id, p.name, p.stock, p.reorder_level, p.active,
+    `select p.id, p.name, p.stock, p.reorder_level, p.active, p.monthly_supply,
             coalesce((select sum(oi.qty) from order_items oi join orders o on o.id = oi.order_id
                       where oi.product_id = p.id and o.status = 'active' and o.next_delivery <= $1::date), 0)::int as committed
      from products p order by p.active desc, p.name`,
@@ -108,11 +109,28 @@ export function stockAlerts(products: Product[]): StockAlert[] {
   return out;
 }
 
-export async function getPlans(): Promise<string[]> {
-  const rows = await q<{ plan: string }>(
-    "select plan from orders where plan is not null and plan <> '' group by plan order by count(*) desc, plan",
+export type PlanDef = {
+  id: number;
+  name: string;
+  price: number | null; // Early Brew rate (first 3 deliveries), incl. BTW
+  standard_price: number | null; // regular rate afterwards, incl. BTW
+  bags: number;
+  mode: "fixed" | "choice"; // fixed = set bags per lot, choice = customer picks lots
+  active: boolean;
+  items: { product_id: number; name: string; qty: number }[];
+};
+
+export async function getPlanDefs(includeInactive = false): Promise<PlanDef[]> {
+  return q<PlanDef>(
+    `select p.id, p.name, p.price::float8 as price, p.standard_price::float8 as standard_price, p.bags, p.mode, p.active,
+            coalesce(json_agg(json_build_object('product_id', pr.id, 'name', pr.name, 'qty', pi.qty)
+                     order by pr.name) filter (where pr.id is not null), '[]') as items
+     from plans p
+     left join plan_items pi on pi.plan_id = p.id
+     left join products pr on pr.id = pi.product_id
+     ${includeInactive ? "" : "where p.active"}
+     group by p.id order by p.price nulls last, p.name`,
   );
-  return rows.map((r) => r.plan);
 }
 
 export const itemsSummary = (o: Order) => o.items.map((i) => `${i.qty}× ${i.name}`).join(", ") || "No items";

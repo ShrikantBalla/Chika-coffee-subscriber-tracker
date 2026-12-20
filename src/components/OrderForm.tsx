@@ -1,17 +1,20 @@
-import type { Order, Product } from "@/lib/data";
+import type { Order, PlanDef, Product } from "@/lib/data";
 import { DEFAULT_CADENCE, SLA_DAYS } from "@/lib/data";
 import { today } from "@/lib/dates";
 import ConfirmedOn from "./ConfirmedOn";
+import PlanFields from "./PlanFields";
 
 export default function OrderForm({
   products,
   plans,
+  available,
   order,
   action,
   error,
 }: {
   products: Product[];
-  plans: string[];
+  plans: PlanDef[];
+  available?: Record<number, number>;
   order?: Order;
   action: (fd: FormData) => Promise<void>;
   error?: string;
@@ -42,12 +45,6 @@ export default function OrderForm({
           <input id="phone" name="phone" type="tel" placeholder="+31 6 …" defaultValue={order?.phone ?? ""} />
         </div>
       </div>
-
-      <label htmlFor="plan">Subscription plan (café: e.g. Wholesale)</label>
-      <input id="plan" name="plan" list="plans" required maxLength={60} defaultValue={order?.plan ?? ""} placeholder="e.g. Taster" autoComplete="off" />
-      <datalist id="plans">
-        {plans.map((p) => <option key={p} value={p} />)}
-      </datalist>
 
       <label htmlFor="address">Delivery address</label>
       <input id="address" name="address" defaultValue={order?.address ?? ""} />
@@ -86,15 +83,13 @@ export default function OrderForm({
         </div>
       )}
 
-      <label>Bags per delivery</label>
-      <div className="items">
-        {shown.map((p) => (
-          <div key={p.id} style={{ display: "contents" }}>
-            <label htmlFor={`qty_${p.id}`}>{p.name}</label>
-            <input id={`qty_${p.id}`} name={`qty_${p.id}`} type="number" min={0} defaultValue={qty.get(p.id) ?? 0} />
-          </div>
-        ))}
-      </div>
+      <PlanFields
+        plans={plans.map((p) => ({ name: p.name, mode: p.mode, bags: p.bags, items: Object.fromEntries(p.items.map((i) => [i.product_id, i.qty])) }))}
+        lots={shown.map((p) => ({ id: p.id, name: p.name }))}
+        defaultPlan={order?.plan ?? ""}
+        defaultQty={Object.fromEntries(shown.map((p) => [p.id, qty.get(p.id) ?? 0]))}
+        available={available}
+      />
 
       <label htmlFor="notes">Notes</label>
       <textarea id="notes" name="notes" defaultValue={order?.notes ?? ""} />

@@ -9,7 +9,8 @@ export default async function Inventory() {
       <h1>Stock</h1>
       <p className="muted">
         Stock goes down automatically when you tap “Delivered”. Use the +/− box to record restocks or corrections.
-        “Committed” = bags promised to deliveries in the next {FORECAST_DAYS} days.
+        “Committed” = bags promised to deliveries in the next {FORECAST_DAYS} days. “Can source / 4 wks” is how many bags of
+        this lot you can import each cycle; it feeds the sustainable-capacity number on Forecast.
       </p>
 
       {products.map((p) => {
@@ -38,6 +39,8 @@ export default async function Inventory() {
               <input className="wide" name="reason" placeholder="reason (optional)" aria-label="Reason" />
               <span className="muted">reorder at</span>
               <input name="reorder_level" type="number" min={0} defaultValue={p.reorder_level} aria-label="Reorder level" />
+              <span className="muted">can source / 4 wks</span>
+              <input name="monthly_supply" type="number" min={0} defaultValue={p.monthly_supply ?? ""} placeholder="bags" aria-label="Bags you can source per 4 weeks" />
               <button className="sm" type="submit">Save</button>
             </form>
           </div>

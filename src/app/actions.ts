@@ -127,9 +127,11 @@ export async function updateProduct(fd: FormData) {
   const id = int(fd, "id");
   const delta = int(fd, "delta");
   const reorder = Math.max(int(fd, "reorder_level", 3), 0);
+  const supplyRaw = str(fd, "monthly_supply");
+  const supply = supplyRaw === "" ? null : Math.max(Number.parseInt(supplyRaw, 10) || 0, 0);
 
   await tx(async (c) => {
-    await c.query("update products set reorder_level=$1 where id=$2", [reorder, id]);
+    await c.query("update products set reorder_level=$1, monthly_supply=$2 where id=$3", [reorder, supply, id]);
     if (delta !== 0) {
       await c.query("update products set stock = stock + $1 where id=$2", [delta, id]);
       await c.query("insert into stock_movements (product_id, delta, reason) values ($1,$2,$3)", [
@@ -176,4 +178,64 @@ export async function sendTestReminder() {
       ? `Sent via ${r.sent.join(" + ")}`
       : (r.skipped ?? "Nothing sent");
   redirect(`/?reminder=${encodeURIComponent(msg)}`);
+}
+
+/* ---------- Plans ---------- */
+
+const money = (fd: FormData, k: string) => {
+  const raw = str(fd, k).replace(",", ".");
+  if (raw === "") return null;
+  const n = Number.parseFloat(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+};
+
+export async function savePlan(fd: FormData) {
+  await requireAuth();
+  const id = int(fd, "id") || null;
+  const name = str(fd, "name").slice(0, 40);
+  const mode = str(fd, "mode") === "choice" ? "choice" : "fixed";
+  const items: [number, number][] = [];
+  for (const [key, val] of fd.entries()) {
+    if (!key.startsWith("qty_")) continue;
+    const qty = Number.parseInt(String(val), 10);
+    if (qty > 0) items.push([Number(key.slice(4)), qty]);
+  }
+  const bags = mode === "fixed" ? items.reduce((s, [, q]) => s + q, 0) : Math.max(int(fd, "bags", 1), 1);
+  const fail = (m: string) => redirect(`/plans?error=${encodeURIComponent(m)}`);
+  if (!name) fail("Plan name is required.");
+  if (mode === "fixed" && !items.length) fail("A fixed plan needs at least one lot with bags.");
+
+  try {
+    await tx(async (c) => {
+      let pid = id;
+      if (pid) {
+        const old = await c.query("select name from plans where id=$1", [pid]);
+        await c.query("update plans set name=$1, price=$2, standard_price=$3, bags=$4, mode=$5 where id=$6", [
+          name, money(fd, "price"), money(fd, "standard_price"), bags, mode, pid,
+        ]);
+        // Orders refer to the plan by name, so keep them in step when it is renamed.
+        if (old.rows[0] && old.rows[0].name !== name) await c.query("update orders set plan=$1 where plan=$2", [name, old.rows[0].name]);
+        await c.query("delete from plan_items where plan_id=$1", [pid]);
+      } else {
+        const r = await c.query("insert into plans (name, price, standard_price, bags, mode) values ($1,$2,$3,$4,$5) returning id", [
+          name, money(fd, "price"), money(fd, "standard_price"), bags, mode,
+        ]);
+        pid = r.rows[0].id as number;
+      }
+      if (mode === "fixed") {
+        for (const [prod, qty] of items) await c.query("insert into plan_items (plan_id, product_id, qty) values ($1,$2,$3)", [pid, prod, qty]);
+      }
+    });
+  } catch (e) {
+    if (e instanceof Error && /unique/i.test(e.message)) fail("A plan with that name already exists.");
+    throw e;
+  }
+  refresh();
+  redirect("/plans?saved=1");
+}
+
+export async function togglePlan(fd: FormData) {
+  await requireAuth();
+  await q("update plans set active = not active where id=$1", [int(fd, "id")]);
+  refresh();
 }

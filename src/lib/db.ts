@@ -48,6 +48,22 @@ create table if not exists stock_movements (
   order_id int references orders(id) on delete set null,
   created_at timestamptz not null default now()
 );
+alter table products add column if not exists monthly_supply int;
+create table if not exists plans (
+  id serial primary key,
+  name text not null unique,
+  price numeric(8,2),
+  standard_price numeric(8,2),
+  bags int not null default 1,
+  mode text not null default 'fixed' check (mode in ('fixed','choice')),
+  active boolean not null default true
+);
+create table if not exists plan_items (
+  plan_id int not null references plans(id) on delete cascade,
+  product_id int not null references products(id),
+  qty int not null check (qty > 0),
+  primary key (plan_id, product_id)
+);
 create index if not exists orders_next_idx on orders (status, next_delivery);
 `;
 
@@ -60,6 +76,23 @@ insert into products (name) values
 on conflict (name) do nothing;
 `;
 
+// Plans as shown on the website (prices incl. BTW; Early Brew rate for the first 3 deliveries, standard after).
+const SEED_PLANS = `
+insert into plans (name, price, standard_price, bags, mode) values
+  ('Taster', 8.90, 10.50, 2, 'choice'),
+  ('Regular', 12.75, 15.00, 3, 'fixed'),
+  ('Reserve', 16.50, 19.50, 4, 'fixed')
+on conflict (name) do nothing;
+insert into plan_items (plan_id, product_id, qty)
+  select pl.id, pr.id, 1 from plans pl, products pr
+  where pl.name = 'Regular' and pr.name in ('Bababudangiri White Honey','Bababudangiri Black Honey','Malnad District Robusta')
+on conflict do nothing;
+insert into plan_items (plan_id, product_id, qty)
+  select pl.id, pr.id, 1 from plans pl, products pr
+  where pl.name = 'Reserve' and pr.name in ('Bababudangiri White Honey','Bababudangiri Black Honey','Malnad District Robusta','Coorg Forest')
+on conflict do nothing;
+`;
+
 async function init(): Promise<void> {
   const c = await pool().connect();
   try {
@@ -69,6 +102,8 @@ async function init(): Promise<void> {
     await c.query(SCHEMA);
     const { rows } = await c.query("select count(*)::int as n from products");
     if (rows[0].n === 0) await c.query(SEED);
+    const pl = await c.query("select count(*)::int as n from plans");
+    if (pl.rows[0].n === 0) await c.query(SEED_PLANS);
     await c.query("commit");
   } catch (e) {
     await c.query("rollback").catch(() => {});

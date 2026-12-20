@@ -239,3 +239,16 @@ export async function togglePlan(fd: FormData) {
   await q("update plans set active = not active where id=$1", [int(fd, "id")]);
   refresh();
 }
+
+export async function saveSettings(fd: FormData) {
+  await requireAuth();
+  const day = Math.min(Math.max(int(fd, "import_day", 5), 1), 28);
+  const lead = Math.min(Math.max(int(fd, "lead_days", 14), 0), 120);
+  await tx(async (c) => {
+    for (const [k, v] of [["import_day", day], ["lead_days", lead]] as const) {
+      await c.query("insert into settings (key, value) values ($1,$2) on conflict (key) do update set value = excluded.value", [k, String(v)]);
+    }
+  });
+  refresh();
+  redirect("/forecast?saved=1");
+}

@@ -1,5 +1,6 @@
 import { addDays, formatDate, today } from "./dates";
 import { getProducts, getUpcoming, packLine, stockAlerts } from "./data";
+import { buildForecast } from "./forecast";
 
 const HORIZON_DAYS = 90;
 
@@ -95,6 +96,20 @@ export async function buildCalendar(): Promise<string> {
       title: `${a.kind === "shortfall" ? "SHORT" : "LOW"} stock: ${a.product.name}`,
       description: a.message,
       alarms: ["PT9H"],
+    });
+  }
+
+  // Restock order days, with what to order.
+  const fc = await buildForecast();
+  for (const r of fc.restock) {
+    const lines = fc.lots.filter((l) => r.qty[l.id]).map((l) => `${l.name}: ${r.qty[l.id]} bags`);
+    if (!lines.length) continue;
+    events.push({
+      uid: `restock-${r.orderDate}@chika-ops`,
+      date: r.orderDate,
+      title: "Place restock order",
+      description: `${lines.join("\n")}\nLands about ${formatDate(r.arrival)}`,
+      alarms: ["-PT6H", "PT9H"],
     });
   }
 

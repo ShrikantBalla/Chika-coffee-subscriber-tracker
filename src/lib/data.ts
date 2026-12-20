@@ -143,3 +143,20 @@ export const whatsappLink = (phone: string | null) => {
   const digits = phone.replace(/\D/g, "").replace(/^00/, "");
   return digits ? `https://wa.me/${digits}` : null;
 };
+
+/* ---------- Restock settings ---------- */
+
+export type Settings = { importDay: number; leadDays: number };
+export const DEFAULT_IMPORT_DAY = 5; // you place the restock order on this day of each month
+export const DEFAULT_LEAD_DAYS = 14; // ASSUMPTION: days from placing the order to bags arriving in Den Haag
+
+export async function getSettings(): Promise<Settings> {
+  const rows = await q<{ key: string; value: string }>("select key, value from settings");
+  const m = new Map(rows.map((r) => [r.key, r.value]));
+  const day = Number.parseInt(m.get("import_day") ?? "", 10);
+  const lead = Number.parseInt(m.get("lead_days") ?? "", 10);
+  return {
+    importDay: Number.isFinite(day) ? Math.min(Math.max(day, 1), 28) : DEFAULT_IMPORT_DAY,
+    leadDays: Number.isFinite(lead) ? Math.min(Math.max(lead, 0), 120) : DEFAULT_LEAD_DAYS,
+  };
+}

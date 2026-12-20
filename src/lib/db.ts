@@ -64,6 +64,10 @@ create table if not exists plan_items (
   qty int not null check (qty > 0),
   primary key (plan_id, product_id)
 );
+create table if not exists settings (
+  key text primary key,
+  value text not null
+);
 create index if not exists orders_next_idx on orders (status, next_delivery);
 `;
 

@@ -1,5 +1,6 @@
 import { daysBetween, relativeLabel, today } from "./dates";
 import { getProducts, getUpcoming, packLine, stockAlerts } from "./data";
+import { buildForecast } from "./forecast";
 
 const REMINDER_DAYS = Number(process.env.REMINDER_DAYS) || 3;
 
@@ -55,16 +56,42 @@ export async function sendReminders(opts: { force?: boolean } = {}): Promise<Rem
     html.push("</ul>");
   }
 
+  // Restock: an order day coming up, or a lot where even the next monthly order is too late.
+  const fc = await buildForecast();
+  const restockLines: string[] = [];
+  for (const r of fc.restock) {
+    const diff = daysBetween(now, r.orderDate);
+    const parts = fc.lots.filter((l) => r.qty[l.id]).map((l) => `${l.name} ${r.qty[l.id]}`);
+    if (diff >= 0 && diff <= REMINDER_DAYS && parts.length) {
+      restockLines.push(`${relativeLabel(r.orderDate, now)}: place restock order: ${parts.join(", ")}`);
+    }
+  }
+  for (const l of fc.lots) {
+    if (l.runOut && l.behind) restockLines.push(`ORDER NOW: ${l.name} runs short from ${l.runOut}, before the next monthly order would land`);
+  }
+  if (restockLines.length) {
+    if (lines.length) lines.push("");
+    lines.push("RESTOCK");
+    html.push("<h3>Restock</h3><ul>");
+    for (const t of restockLines) {
+      lines.push(`- ${t}`);
+      html.push(`<li>${esc(t)}</li>`);
+    }
+    html.push("</ul>");
+  }
+
   const url = appUrl();
   if (url) html.push(`<p><a href="${esc(url)}">Open Chika Ops</a></p>`);
 
   if (!lines.length && !opts.force) return { sent: [], skipped: "Nothing to report today.", errors: [] };
   if (!lines.length) lines.push("Nothing due and no stock alerts. All clear.");
 
+  const restockN = restockLines.length;
   const dueSoon = orders.filter((o) => daysBetween(now, o.next_delivery) <= REMINDER_DAYS).length;
   const parts: string[] = [];
   if (dueSoon) parts.push(`${dueSoon} deliver${dueSoon === 1 ? "y" : "ies"} due`);
   if (alerts.length) parts.push(`${alerts.length} stock alert${alerts.length === 1 ? "" : "s"}`);
+  if (restockN) parts.push("restock");
   const subject = `Chika: ${parts.join(" · ") || "all clear"}`;
   const text = lines.join("\n") + (url ? `\n\n${url}` : "");
 
